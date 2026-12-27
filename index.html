@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BrankasPribadi — Penyimpanan Data &amp; Foto Pribadi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: light;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f4f6f8;
+      color: #0f172a;
+    }
+    .privacy-blur {
+      filter: blur(12px);
+      transition: filter 0.25s ease;
+    }
+    .privacy-blur:hover {
+      filter: blur(4px);
+    }
+    .scrollbar-hide::-webkit-scrollbar {
+      display: none;
+    }
+    .scrollbar-hide {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    @keyframes modalIn {
+      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .modal-animate {
+      animation: modalIn 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 max-w-xs w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- Lock Screen Overlay -->
+  <div id="lock-screen" class="hidden fixed inset-0 z-[90] bg-slate-900/95 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-6 text-center modal-animate">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center mb-4">
+        <i data-lucide="shield-check" class="w-7 h-7"></i>
+      </div>
+      <h2 class="text-xl font-bold text-slate-900">Brankas Terkunci</h2>
+      <p class="text-sm text-slate-500 mt-1">Masukkan 4 digit PIN untuk mengakses data pribadi Anda.</p>
+
+      <div class="flex justify-center gap-3 my-6" id="pin-dots">
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-200 transition-colors"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-200 transition-colors"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-200 transition-colors"></span>
+        <span class="w-3.5 h-3.5 rounded-full bg-slate-200 transition-colors"></span>
+      </div>
+      <p id="pin-error" class="text-xs text-rose-600 font-medium h-4 mb-2"></p>
+
+      <div class="grid grid-cols-3 gap-2.5 max-w-[240px] mx-auto" id="pin-keypad">
+        <button data-key="1" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">1</button>
+        <button data-key="2" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">2</button>
+        <button data-key="3" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">3</button>
+        <button data-key="4" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">4</button>
+        <button data-key="5" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">5</button>
+        <button data-key="6" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">6</button>
+        <button data-key="7" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">7</button>
+        <button data-key="8" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">8</button>
+        <button data-key="9" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">9</button>
+        <button data-key="clear" class="pin-btn h-12 rounded-xl bg-slate-50 hover:bg-slate-200 text-xs font-medium text-slate-600 transition">Hapus</button>
+        <button data-key="0" class="pin-btn h-12 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 font-semibold text-lg transition">0</button>
+        <button data-key="back" class="pin-btn h-12 rounded-xl bg-slate-50 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition" aria-label="Backspace">
+          <i data-lucide="delete" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="shield-check" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">BrankasPribadi</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block leading-tight">Penyimpanan lokal aman dengan kamera</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <button id="btn-privacy" type="button" title="Mode Privasi (Sembunyikan Foto & Nomor)"
+          class="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+          <i data-lucide="eye-off" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Privasi</span>
+        </button>
+
+        <button id="btn-pin-settings" type="button" title="Pengaturan PIN"
+          class="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+          <i data-lucide="lock" class="w-4 h-4"></i>
+          <span class="hidden md:inline">PIN</span>
+        </button>
+
+        <button id="btn-backup" type="button" title="Ekspor / Impor Data"
+          class="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition">
+          <i data-lucide="database" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Cadangkan</span>
+        </button>
+
+        <button id="btn-add-record" type="button"
+          class="inline-flex items-center gap-1.5 h-9 px-3 sm:px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white text-xs sm:text-sm font-semibold shadow-sm transition">
+          <i data-lucide="camera" class="w-4 h-4"></i>
+          <span>Tambah Data</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-5 sm:py-6 space-y-5">
+
+    <!-- Local Storage Privacy Notice + Stats -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 flex items-center gap-3 shadow-xs">
+        <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+          <i data-lucide="folder-lock" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Data</p>
+          <p id="stat-total" class="text-xl font-bold text-slate-900 leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 flex items-center gap-3 shadow-xs">
+        <div class="w-10 h-10 rounded-lg bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+          <i data-lucide="image" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Total Foto</p>
+          <p id="stat-photos" class="text-xl font-bold text-slate-900 leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 flex items-center gap-3 shadow-xs">
+        <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <i data-lucide="star" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Favorit</p>
+          <p id="stat-favorites" class="text-xl font-bold text-slate-900 leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 flex items-center gap-3 shadow-xs">
+        <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="clock-alert" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <p class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Segera Habis</p>
+          <p id="stat-expiring" class="text-xl font-bold text-slate-900 leading-tight mt-0.5">0</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <section class="bg-white rounded-xl border border-slate-200/80 p-3.5 sm:p-4 space-y-3 shadow-xs">
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <div class="relative flex-1">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="search-input" type="text" placeholder="Cari judul, nomor dokumen, tag, atau catatan..."
+            class="w-full h-10 pl-9 pr-3 rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm transition" />
+        </div>
+        <div class="flex items-center gap-2">
+          <select id="sort-select" aria-label="Urutkan data"
+            class="h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 text-sm text-slate-700 focus:bg-white focus:border-emerald-500 outline-none">
+            <option value="newest">Terbaru</option>
+            <option value="oldest">Terlama</option>
+            <option value="title">Nama A–Z</option>
+            <option value="expiry">Kedaluwarsa Terdekat</option>
+          </select>
+          <button id="btn-filter-fav" type="button" title="Tampilkan hanya favorit"
+            class="h-10 px-3 rounded-lg border border-slate-200 bg-slate-50 hover:bg-amber-50 text-slate-600 text-sm font-medium inline-flex items-center gap-1.5 transition shrink-0">
+            <i data-lucide="star" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Favorit</span>
+          </button>
+          <div class="flex rounded-lg border border-slate-200 overflow-hidden shrink-0">
+            <button id="btn-view-grid" type="button" title="Tampilan Grid" class="h-10 w-9 flex items-center justify-center bg-emerald-50 text-emerald-700 transition">
+              <i data-lucide="layout-grid" class="w-4 h-4"></i>
+            </button>
+            <button id="btn-view-list" type="button" title="Tampilan Daftar" class="h-10 w-9 flex items-center justify-center bg-white text-slate-500 hover:bg-slate-50 transition">
+              <i data-lucide="list" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Category Chips -->
+      <div id="category-chips" class="flex items-center gap-2 overflow-x-auto scrollbar-hide pb-0.5"></div>
+    </section>
+
+    <!-- Local-only banner -->
+    <div id="storage-info" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/70 text-xs text-emerald-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="shield" class="w-4 h-4 text-emerald-600 shrink-0"></i>
+        <span>Seluruh data &amp; foto disimpan secara lokal di perangkat Anda. Tidak ada data yang dikirim ke server luar.</span>
+      </div>
+      <span id="storage-usage" class="font-medium text-emerald-700"></span>
+    </div>
+
+    <!-- Records Container -->
+    <section id="records-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"></section>
+
+    <!-- Empty State -->
+    <section id="empty-state" class="hidden bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+      <div class="w-16 h-16 mx-auto rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mb-4">
+        <i data-lucide="camera-off" class="w-8 h-8"></i>
+      </div>
+      <h3 class="text-base font-semibold text-slate-800">Belum ada data ditemukan</h3>
+      <p class="text-sm text-slate-500 mt-1 max-w-sm mx-auto">Mulai simpan dokumen penting Anda dengan mengambil foto langsung lewat kamera atau mengunggah gambar.</p>
+      <button id="btn-empty-add" type="button"
+        class="mt-5 inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm transition">
+        <i data-lucide="camera" class="w-4 h-4"></i>
+        <span>Ambil Foto &amp; Tambah Data</span>
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Modal: Add / Edit Record (with Camera Capture) -->
+  <div id="modal-form" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full sm:max-w-2xl sm:rounded-2xl rounded-t-2xl shadow-2xl max-h-[94vh] flex flex-col modal-animate overflow-hidden">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-200 shrink-0">
+        <div>
+          <h2 id="form-title" class="text-lg font-bold text-slate-900">Tambah Data Pribadi</h2>
+          <p class="text-xs text-slate-500">Ambil foto dokumen atau unggah dari galeri perangkat.</p>
+        </div>
+        <button type="button" data-close="modal-form" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="record-form" class="flex-1 overflow-y-auto p-5 space-y-5">
+        <input type="hidden" id="field-id" />
+
+        <!-- Photo Capture Section -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <label class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="camera" class="w-4 h-4 text-emerald-600"></i>
+              Foto Dokumen
+            </label>
+            <span id="photo-count-label" class="text-xs text-slate-500">0 foto dipilih</span>
+          </div>
+
+          <!-- Action buttons for photo -->
+          <div class="flex flex-wrap gap-2">
+            <button type="button" id="btn-open-camera"
+              class="inline-flex items-center gap-2 h-10 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium transition">
+              <i data-lucide="video" class="w-4 h-4"></i>
+              <span>Buka Kamera</span>
+            </button>
+
+            <label class="inline-flex items-center gap-2 h-10 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium cursor-pointer transition">
+              <i data-lucide="upload" class="w-4 h-4"></i>
+              <span>Unggah Foto</span>
+              <input id="file-upload" type="file" accept="image/*" multiple class="hidden" />
+            </label>
+
+            <label class="inline-flex items-center gap-2 h-10 px-3 rounded-lg border border-emerald-200 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-medium cursor-pointer transition sm:hidden">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+              <span>Kamera HP</span>
+              <input id="mobile-camera-upload" type="file" accept="image/*" capture="environment" class="hidden" />
+            </label>
+          </div>
+
+          <!-- Live Camera Viewport -->
+          <div id="camera-panel" class="hidden rounded-xl overflow-hidden bg-slate-950 relative border border-slate-800">
+            <video id="camera-video" autoplay playsinline muted class="w-full max-h-72 object-cover"></video>
+            <!-- Document framing overlay -->
+            <div class="pointer-events-none absolute inset-4 sm:inset-6 border-2 border-dashed border-white/50 rounded-xl flex items-end justify-center pb-2">
+              <span class="bg-black/50 text-white text-[11px] px-2.5 py-0.5 rounded-full">Posisikan dokumen di dalam bingkai</span>
+            </div>
+            <div class="absolute top-3 right-3 flex gap-2">
+              <button type="button" id="btn-switch-camera" title="Ganti Kamera Depan/Belakang"
+                class="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition">
+                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+              </button>
+              <button type="button" id="btn-close-camera" title="Tutup Kamera"
+                class="w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <div class="p-3 bg-slate-900 flex items-center justify-center gap-3">
+              <button type="button" id="btn-capture-photo"
+                class="inline-flex items-center gap-2 h-10 px-5 rounded-full bg-emerald-500 hover:bg-emerald-400 active:scale-95 text-slate-950 font-semibold text-sm shadow transition">
+                <i data-lucide="aperture" class="w-4 h-4"></i>
+                <span>Ambil Foto</span>
+              </button>
+            </div>
+          </div>
+
+          <p id="camera-error" class="hidden text-xs text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-3 py-2"></p>
+
+          <!-- Drag & Drop / Photo Thumbnails Preview -->
+          <div id="drop-zone" class="rounded-xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-3 transition">
+            <div id="form-photos-preview" class="grid grid-cols-3 sm:grid-cols-4 gap-2.5"></div>
+            <p id="drop-hint" class="text-xs text-center text-slate-400 py-3">Tarik &amp; lepas foto di sini, gunakan tombol <strong>Buka Kamera</strong>, atau <strong>Unggah Foto</strong>.</p>
+          </div>
+        </div>
+
+        <!-- Metadata Fields -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="field-title" class="block text-xs font-semibold text-slate-700 mb-1">Judul Data / Dokumen <span class="text-rose-500">*</span></label>
+            <input id="field-title" type="text" required placeholder="Contoh: e-KTP, SIM A, Paspor, Kartu BPJS..."
+              class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />
+          </div>
+
+          <div>
+            <label for="field-category" class="block text-xs font-semibold text-slate-700 mb-1">Kategori</label>
+            <select id="field-category"
+              class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 outline-none text-sm">
+              <option value="Identitas">Identitas (KTP/SIM/Paspor)</option>
+              <option value="Keuangan">Keuangan (Kartu/Rekening)</option>
+              <option value="Kesehatan">Kesehatan (BPJS/Resep)</option>
+              <option value="Pendidikan & Kerja">Pendidikan &amp; Kerja (NPWP/Ijazah)</option>
+              <option value="Kendaraan & Aset">Kendaraan &amp; Aset (STNK/BPKB)</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="field-doc-number" class="block text-xs font-semibold text-slate-700 mb-1">Nomor Dokumen / ID</label>
+            <input id="field-doc-number" type="text" placeholder="Opsional: NIK, No. Kartu, dll."
+              class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm font-mono" />
+          </div>
+
+          <div>
+            <label for="field-expiry" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Berlaku / Kedaluwarsa</label>
+            <input id="field-expiry" type="date"
+              class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 outline-none text-sm" />
+          </div>
+
+          <div>
+            <label for="field-tags" class="block text-xs font-semibold text-slate-700 mb-1">Tag (pisahkan dengan koma)</label>
+            <input id="field-tags" type="text" placeholder="penting, asli, 2026"
+              class="w-full h-10 px-3 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm" />
+          </div>
+
+          <div class="sm:col-span-2">
+            <label for="field-notes" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan</label>
+            <textarea id="field-notes" rows="3" placeholder="Lokasi penyimpanan fisik, pengingat perpanjangan, atau informasi lain..."
+              class="w-full p-3 rounded-lg border border-slate-200 bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none text-sm resize-none"></textarea>
+          </div>
+
+          <div class="sm:col-span-2">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input id="field-favorite" type="checkbox" class="w-4 h-4 rounded text-amber-500 border-slate-300 focus:ring-amber-400" />
+              <span class="text-sm text-slate-700 font-medium">Tandai sebagai data favorit / penting</span>
+            </label>
+          </div>
+        </div>
+      </form>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-2 shrink-0">
+        <button type="button" data-close="modal-form" class="h-10 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-sm font-medium transition">
+          Batal
+        </button>
+        <button type="submit" form="record-form" class="h-10 px-5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold shadow-sm inline-flex items-center gap-1.5 transition">
+          <i data-lucide="save" class="w-4 h-4"></i>
+          <span>Simpan Data</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Record Detail & Photo Lightbox -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl max-h-[92vh] flex flex-col modal-animate overflow-hidden">
+      <div class="flex items-start justify-between gap-3 px-5 py-4 border-b border-slate-200">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="detail-category" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700"></span>
+            <span id="detail-sample-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">Contoh</span>
+            <span id="detail-expiry-badge" class="hidden text-[11px] font-semibold px-2 py-0.5 rounded-full"></span>
+          </div>
+          <h2 id="detail-title" class="text-xl font-bold text-slate-900 mt-1 truncate"></h2>
+        </div>
+        <button type="button" data-close="modal-detail" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500 shrink-0 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-5 space-y-5">
+        <!-- Photo Gallery -->
+        <div id="detail-gallery-wrap" class="space-y-2.5">
+          <div class="relative rounded-xl overflow-hidden bg-slate-100 border border-slate-200 aspect-[16/10] flex items-center justify-center">
+            <img id="detail-main-photo" src="" alt="Foto dokumen" class="w-full h-full object-contain" />
+            <button id="detail-prev-photo" type="button" class="hidden absolute left-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+            </button>
+            <button id="detail-next-photo" type="button" class="hidden absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/50 hover:bg-black/75 text-white flex items-center justify-center transition">
+              <i data-lucide="chevron-right" class="w-5 h-5"></i>
+            </button>
+            <a id="detail-download-photo" href="#" download="dokumen.jpg" title="Unduh foto ini"
+              class="absolute bottom-2.5 right-2.5 h-8 px-2.5 rounded-lg bg-black/60 hover:bg-black/80 text-white text-xs font-medium inline-flex items-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Unduh</span>
+            </a>
+          </div>
+          <div id="detail-thumbs" class="flex gap-2 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Info List -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-slate-50 rounded-xl p-4 border border-slate-200/70">
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Nomor Dokumen / ID</p>
+            <div class="flex items-center gap-2 mt-1">
+              <span id="detail-doc-number" class="font-mono text-sm font-semibold text-slate-900 break-all">—</span>
+              <button id="btn-copy-number" type="button" title="Salin nomor" class="hidden p-1 rounded hover:bg-slate-200 text-slate-600 transition">
+                <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+          </div>
+          <div>
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Berlaku Hingga</p>
+            <p id="detail-expiry" class="text-sm font-medium text-slate-800 mt-1">—</p>
+          </div>
+          <div class="sm:col-span-2">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Catatan</p>
+            <p id="detail-notes" class="text-sm text-slate-700 mt-1 whitespace-pre-wrap">—</p>
+          </div>
+          <div class="sm:col-span-2" id="detail-tags-wrap">
+            <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Tag</p>
+            <div id="detail-tags" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+        <p id="detail-created" class="text-[11px] text-slate-400 text-right"></p>
+      </div>
+
+      <div class="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2 shrink-0">
+        <button id="btn-detail-delete" type="button" class="h-9 px-3.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
+          <span>Hapus</span>
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-detail-edit" type="button" class="h-9 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-medium inline-flex items-center gap-1.5 transition">
+            <i data-lucide="pencil" class="w-4 h-4"></i>
+            <span>Edit Data</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Delete Confirmation -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 modal-animate">
+      <div class="w-11 h-11 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-3">
+        <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+      </div>
+      <h3 class="text-base font-bold text-slate-900">Hapus Data Ini?</h3>
+      <p id="confirm-text" class="text-sm text-slate-500 mt-1">Tindakan ini tidak dapat dibatalkan. Data dan foto terkait akan dihapus dari brankas.</p>
+      <div class="flex justify-end gap-2 mt-5">
+        <button type="button" data-close="modal-confirm" class="h-9 px-4 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium transition">Batal</button>
+        <button id="btn-confirm-yes" type="button" class="h-9 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold transition">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: PIN Settings -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 modal-animate space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Pengaturan PIN Brankas</h3>
+        <button type="button" data-close="modal-pin" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p id="pin-status-text" class="text-xs text-slate-500"></p>
+      <div class="space-y-3">
+        <div>
+          <label for="input-new-pin" class="block text-xs font-semibold text-slate-700 mb-1">PIN Baru (4 angka)</label>
+          <input id="input-new-pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"
+            class="w-full h-10 px-3 rounded-lg border border-slate-200 focus:border-emerald-500 outline-none text-center text-lg tracking-[0.5em] font-mono" />
+        </div>
+        <button id="btn-save-pin" type="button" class="w-full h-10 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-semibold transition">
+          Simpan PIN
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-lock-now" type="button" class="hidden h-9 rounded-lg border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-medium inline-flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            Kunci Sekarang
+          </button>
+          <button id="btn-remove-pin" type="button" class="hidden h-9 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition">
+            Hapus PIN
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Backup & Restore -->
+  <div id="modal-backup" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-sm w-full p-5 modal-animate space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Cadangkan &amp; Pulihkan Data</h3>
+        <button type="button" data-close="modal-backup" class="w-8 h-8 rounded-lg hover:bg-slate-100 flex items-center justify-center text-slate-500">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-500">Ekspor seluruh data beserta foto ke file JSON sebagai cadangan, atau impor kembali file cadangan sebelumnya.</p>
+      <div class="space-y-2.5">
+        <button id="btn-export-json" type="button" class="w-full h-10 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-sm font-medium inline-flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          Ekspor Cadangan (.json)
+        </button>
+        <label class="w-full h-10 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-medium inline-flex items-center justify-center gap-2 cursor-pointer transition">
+          <i data-lucide="upload" class="w-4 h-4"></i>
+          Impor Cadangan (.json)
+          <input id="input-import-json" type="file" accept="application/json,.json" class="hidden" />
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="capture-canvas" class="hidden"></canvas>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = 'brankas_pribadi_records_v1';
+      const PIN_KEY = 'brankas_pribadi_pin_v1';
+      const PRIVACY_KEY = 'brankas_pribadi_privacy_v1';
+
+      const CATEGORIES = [
+        'Semua',
+        'Identitas',
+        'Keuangan',
+        'Kesehatan',
+        'Pendidikan & Kerja',
+        'Kendaraan & Aset',
+        'Lainnya'
+      ];
+
+      function makeSampleCardSvg(title, subtitle, accentColor, bgStart, bgEnd, docNo) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="400" viewBox="0 0 640 400">
+          <defs>
+            <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="${bgStart}"/>
+              <stop offset="100%" stop-color="${bgEnd}"/>
+            </linearGradient>
+          </defs>
+          <rect width="640" height="400" rx="24" fill="url(#g)"/>
+          <circle cx="560" cy="60" r="140" fill="${accentColor}" fill-opacity="0.16"/>
+          <circle cx="80" cy="360" r="120" fill="${accentColor}" fill-opacity="0.12"/>
+          <rect x="40" y="88" width="56" height="40" rx="8" fill="#ffffff" fill-opacity="0.22"/>
+          <rect x="48" y="98" width="40" height="20" rx="4" fill="${accentColor}" fill-opacity="0.65"/>
+          <text x="114" y="114" font-family="Inter, Arial, sans-serif" font-size="20" font-weight="700" fill="#ffffff">${title}</text>
+          <text x="40" y="168" font-family="Inter, Arial, sans-serif" font-size="14" font-weight="500" fill="#ffffff" fill-opacity="0.72">${subtitle}</text>
+          <text x="40" y="216" font-family="monospace" font-size="30" font-weight="700" fill="#ffffff" letter-spacing="3">${docNo}</text>
+          <rect x="40" y="256" width="130" height="14" rx="7" fill="#ffffff" fill-opacity="0.22"/>
+          <rect x="40" y="284" width="210" height="12" rx="6" fill="#ffffff" fill-opacity="0.16"/>
+          <rect x="40" y="310" width="170" height="12" rx="6" fill="#ffffff" fill-opacity="0.14"/>
+          <rect x="466" y="200" width="134" height="156" rx="14" fill="#ffffff" fill-opacity="0.15" stroke="#ffffff" stroke-opacity="0.3" stroke-width="2"/>
+          <circle cx="533" cy="256" r="28" fill="#ffffff" fill-opacity="0.38"/>
+          <path d="M490 330c8-28 28-40 43-40s35 12 43 40" fill="#ffffff" fill-opacity="0.38"/>
+        </svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      }
+
+      const SAMPLE_RECORDS = [
+        {
+          id: 'sample-ktp-1',
+          title: 'e-KTP (Contoh)',
+          category: 'Identitas',
+          docNumber: '3171012345670001',
+          expiry: '',
+          tags: ['contoh', 'identitas', 'asli'],
+          notes: 'Ini adalah contoh kartu. Anda dapat menghapusnya atau mengganti dengan foto KTP asli melalui tombol Tambah Data.',
+          favorite: true,
+          isSample: true,
+          photos: [
+            makeSampleCardSvg('KARTU TANDA PENDUDUK', 'Nomor Induk Kependudukan', '#34d399', '#065f46', '#0f172a', '3171 •••• •••• 0001')
+          ],
+          createdAt: new Date(Date.now() - 86400000 * 2).toISOString()
+        },
+        {
+          id: 'sample-sim-2',
+          title: 'SIM A (Contoh)',
+          category: 'Kendaraan & Aset',
+          docNumber: '980412345678',
+          expiry: new Date(Date.now() + 86400000 * 20).toISOString().split('T')[0],
+          tags: ['contoh', 'sim', 'kendaraan'],
+          notes: 'Contoh dokumen dengan pengingat masa berlaku. Perpanjang sebelum tanggal kedaluwarsa.',
+          favorite: false,
+          isSample: true,
+          photos: [
+            makeSampleCardSvg('SURAT IZIN MENGEMUDI', 'Golongan A · Contoh Ilustrasi', '#38bdf8', '#0c4a6e', '#1e293b', '9804 1234 5678')
+          ],
+          createdAt: new Date(Date.now() - 86400000).toISOString()
+        }
+      ];
+
+      // App State
+      let records = [];
+      let activeCategory = 'Semua';
+      let searchQuery = '';
+      let sortMode = 'newest';
+      let onlyFavorites = false;
+      let viewMode = 'grid';
+      let privacyMode = false;
+      let vaultPin = null;
+      let pinBuffer = '';
+
+      // Form & Camera State
+      let formPhotos = [];
+      let cameraStream = null;
+      let currentFacingMode = 'environment';
+      let detailRecordId = null;
+      let detailPhotoIndex = 0;
+      let pendingDeleteId = null;
+
+      // Safe localStorage helpers
+      function safeGet(key) {
+        try { return localStorage.getItem(key); } catch (e) { return null; }
+      }
+      function safeSet(key, val) {
+        try { localStorage.setItem(key, val); return true; } catch (e) { return false; }
+      }
+      function safeRemove(key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+      }
+
+      function loadState() {
+        const raw = safeGet(STORAGE_KEY);
+        if (raw) {
+          try {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) records = parsed;
+          } catch (e) {
+            records = [...SAMPLE_RECORDS];
+          }
+        } else {
+          records = [...SAMPLE_RECORDS];
+          saveRecords();
+        }
+        vaultPin = safeGet(PIN_KEY) || null;
+        privacyMode = safeGet(PRIVACY_KEY) === 'true';
+      }
+
+      function saveRecords() {
+        const ok = safeSet(STORAGE_KEY, JSON.stringify(records));
+        if (!ok) {
+          showToast('Penyimpanan browser penuh. Coba hapus beberapa foto atau ekspor cadangan JSON.', 'error');
+        }
+        updateStorageUsage();
+      }
+
+      function updateStorageUsage() {
+        const el = document.getElementById('storage-usage');
+        if (!el) return;
+        const raw = JSON.stringify(records);
+        const kb = (raw.length / 1024).toFixed(0);
+        el.textContent = kb > 1024 ? `Ukuran lokal: ${(kb / 1024).toFixed(2)} MB` : `Ukuran lokal: ${kb} KB`;
+      }
+
+      // Toast notifications
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        const colors = {
+          success: 'bg-slate-900 text-white border-emerald-500',
+          error: 'bg-rose-600 text-white border-rose-400',
+          info: 'bg-sky-700 text-white border-sky-400'
+        };
+        toast.className = `pointer-events-auto rounded-xl border-l-4 px-4 py-3 text-xs sm:text-sm font-medium shadow-lg transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      // Format helpers
+      function maskNumber(num) {
+        if (!num) return '—';
+        if (!privacyMode) return num;
+        if (num.length <= 4) return '••••';
+        return '•'.repeat(Math.min(num.length - 4, 10)) + num.slice(-4);
+      }
+
+      function escapeHtml(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function getExpiryInfo(dateStr) {
+        if (!dateStr) return null;
+        const today = new Date();
+        today.setHours(0, 0, 0, 0);
+        const exp = new Date(dateStr + 'T00:00:00');
+        const diffDays = Math.ceil((exp - today) / 86400000);
+        if (diffDays < 0) return { label: 'Kedaluwarsa', cls: 'bg-rose-100 text-rose-700', soon: true };
+        if (diffDays <= 30) return { label: `${diffDays} hari lagi`, cls: 'bg-amber-100 text-amber-800', soon: true };
+        return { label: formatDateIndo(dateStr), cls: 'bg-slate-100 text-slate-600', soon: false };
+      }
+
+      function formatDateIndo(dateStr) {
+        if (!dateStr) return '—';
+        try {
+          return new Date(dateStr).toLocaleDateString('id-ID', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric'
+          });
+        } catch (e) {
+          return dateStr;
+        }
+      }
+
+      // Render UI
+      function renderCategoryChips() {
+        const container = document.getElementById('category-chips');
+        container.innerHTML = CATEGORIES.map((cat) => {
+          const isActive = activeCategory === cat;
+          const count = cat === 'Semua' ? records.length : records.filter(r => r.category === cat).length;
+          return `<button type="button" data-cat="${escapeHtml(cat)}"
+            class="cat-chip shrink-0 h-8 px-3 rounded-full text-xs font-medium inline-flex items-center gap-1.5 border transition ${
+              isActive
+                ? 'bg-emerald-600 border-emerald-600 text-white shadow-xs'
+                : 'bg-white border-slate-200 text-slate-600 hover:bg-slate-50'
+            }">
+            <span>${escapeHtml(cat)}</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded-full ${isActive ? 'bg-white/25 text-white' : 'bg-slate-100 text-slate-500'}">${count}</span>
+          </button>`;
+        }).join('');
+
+        container.querySelectorAll('.cat-chip').forEach(btn => {
+          btn.addEventListener('click', () => {
+            activeCategory = btn.dataset.cat;
+            renderAll();
+          });
+        });
+      }
+
+      function getFilteredRecords() {
+        const q = searchQuery.trim().toLowerCase();
+        let list = records.filter(r => {
+          if (activeCategory !== 'Semua' && r.category !== activeCategory) return false;
+          if (onlyFavorites && !r.favorite) return false;
+          if (!q) return true;
+          const hay = [
+            r.title,
+            r.category,
+            r.docNumber,
+            r.notes,
+            ...(r.tags || [])
+          ].join(' ').toLowerCase();
+          return hay.includes(q);
+        });
+
+        list.sort((a, b) => {
+          if (sortMode === 'oldest') return new Date(a.createdAt) - new Date(b.createdAt);
+          if (sortMode === 'title') return (a.title || '').localeCompare(b.title || '', 'id');
+          if (sortMode === 'expiry') {
+            if (!a.expiry && !b.expiry) return 0;
+            if (!a.expiry) return 1;
+            if (!b.expiry) return -1;
+            return new Date(a.expiry) - new Date(b.expiry);
+          }
+          return new Date(b.createdAt) - new Date(a.createdAt);
+        });
+        return list;
+      }
+
+      function renderStats() {
+        const totalPhotos = records.reduce((sum, r) => sum + (Array.isArray(r.photos) ? r.photos.length : 0), 0);
+        const favCount = records.filter(r => r.favorite).length;
+        const expiringCount = records.filter(r => {
+          const info = getExpiryInfo(r.expiry);
+          return info && info.soon;
+        }).length;
+
+        document.getElementById('stat-total').textContent = records.length;
+        document.getElementById('stat-photos').textContent = totalPhotos;
+        document.getElementById('stat-favorites').textContent = favCount;
+        document.getElementById('stat-expiring').textContent = expiringCount;
+      }
+
+      function renderPrivacyButton() {
+        const btn = document.getElementById('btn-privacy');
+        if (privacyMode) {
+          btn.className = 'inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-emerald-600 bg-emerald-600 text-white text-xs font-medium transition';
+          btn.innerHTML = '<i data-lucide="eye" class="w-4 h-4"></i><span class="hidden md:inline">Privasi Aktif</span>';
+        } else {
+          btn.className = 'inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-medium transition';
+          btn.innerHTML = '<i data-lucide="eye-off" class="w-4 h-4"></i><span class="hidden md:inline">Privasi</span>';
+        }
+      }
+
+      function renderRecords() {
+        const container = document.getElementById('records-container');
+        const emptyState = document.getElementById('empty-state');
+        const filtered = getFilteredRecords();
+
+        if (filtered.length === 0) {
+          container.innerHTML = '';
+          emptyState.classList.remove('hidden');
+          return;
+        }
+        emptyState.classList.add('hidden');
+
+        if (viewMode === 'list') {
+          container.className = 'flex flex-col gap-2.5';
+        } else {
+          container.className = 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4';
+        }
+
+        container.innerHTML = filtered.map(r => {
+          const thumb = r.photos && r.photos.length > 0 ? r.photos[0] : null;
+          const photoCount = r.photos ? r.photos.length : 0;
+          const expInfo = getExpiryInfo(r.expiry);
+          const blurCls = privacyMode ? 'privacy-blur' : '';
+
+          if (viewMode === 'list') {
+            return `<article data-id="${escapeHtml(r.id)}" class="record-card group bg-white rounded-xl border border-slate-200/80 hover:border-emerald-300 hover:shadow-md p-3 flex items-center gap-3.5 cursor-pointer transition">
+              <div class="w-20 h-14 rounded-lg overflow-hidden bg-slate-100 shrink-0 relative flex items-center justify-center">
+                ${thumb
+                  ? `<img src="${thumb}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover ${blurCls}" />`
+                  : `<i data-lucide="file-text" class="w-6 h-6 text-slate-400"></i>`}
+                ${photoCount > 1 ? `<span class="absolute bottom-1 right-1 bg-black/65 text-white text-[10px] px-1.5 rounded">+${photoCount - 1}</span>` : ''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-semibold text-slate-900 text-sm truncate">${escapeHtml(r.title)}</h3>
+                  <span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">${escapeHtml(r.category)}</span>
+                  ${expInfo ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${expInfo.cls}">${escapeHtml(expInfo.label)}</span>` : ''}
+                </div>
+                <p class="font-mono text-xs text-slate-500 mt-0.5 truncate">${escapeHtml(maskNumber(r.docNumber))}</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-action="fav" data-id="${escapeHtml(r.id)}" title="Favorit"
+                  class="w-8 h-8 rounded-lg hover:bg-amber-50 flex items-center justify-center transition ${r.favorite ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">
+                  <i data-lucide="star" class="w-4 h-4 ${r.favorite ? 'fill-amber-400' : ''}"></i>
+                </button>
+              </div>
+            </article>`;
+          }
+
+          return `<article data-id="${escapeHtml(r.id)}" class="record-card group bg-white rounded-2xl border border-slate-200/80 hover:border-emerald-300 hover:shadow-md overflow-hidden flex flex-col cursor-pointer transition">
+            <div class="aspect-[16/10] bg-slate-100 relative overflow-hidden flex items-center justify-center">
+              ${thumb
+                ? `<img src="${thumb}" alt="${escapeHtml(r.title)}" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-300 ${blurCls}" />`
+                : `<div class="text-slate-400 flex flex-col items-center gap-1"><i data-lucide="image" class="w-8 h-8 opacity-50"></i><span class="text-[11px]">Tanpa foto</span></div>`}
+              <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                <span class="bg-white/90 backdrop-blur text-slate-800 text-[11px] font-semibold px-2.5 py-0.5 rounded-full shadow-xs">${escapeHtml(r.category)}</span>
+                ${r.isSample ? `<span class="bg-slate-900/75 text-white text-[10px] font-medium px-2 py-0.5 rounded-full">Contoh</span>` : ''}
+              </div>
+              <button type="button" data-action="fav" data-id="${escapeHtml(r.id)}" title="Tandai Favorit"
+                class="absolute top-2.5 right-2.5 w-8 h-8 rounded-full bg-white/90 backdrop-blur hover:bg-white flex items-center justify-center shadow-xs transition ${r.favorite ? 'text-amber-500' : 'text-slate-400 hover:text-amber-500'}">
+                <i data-lucide="star" class="w-4 h-4 ${r.favorite ? 'fill-amber-400' : ''}"></i>
+              </button>
+              ${photoCount > 0 ? `<span class="absolute bottom-2.5 right-2.5 bg-black/65 text-white text-[11px] font-medium px-2 py-0.5 rounded-full inline-flex items-center gap-1">
+                <i data-lucide="images" class="w-3 h-3"></i>${photoCount}
+              </span>` : ''}
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-2">
+              <div>
+                <h3 class="font-bold text-slate-900 text-sm sm:text-base leading-snug line-clamp-1">${escapeHtml(r.title)}</h3>
+                <p class="font-mono text-xs text-slate-500 mt-1 truncate">${escapeHtml(maskNumber(r.docNumber))}</p>
+              </div>
+              <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100">
+                ${expInfo
+                  ? `<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${expInfo.cls}">${escapeHtml(expInfo.label)}</span>`
+                  : `<span class="text-[11px] text-slate-400">${formatDateIndo(r.createdAt)}</span>`}
+                <span class="text-[11px] font-medium text-emerald-600 inline-flex items-center gap-1">
+                  Detail <i data-lucide="arrow-right" class="w-3 h-3"></i>
+                </span>
+              </div>
+            </div>
+          </article>`;
+        }).join('');
+
+        container.querySelectorAll('.record-card').forEach(card => {
+          card.addEventListener('click', (e) => {
+            const favBtn = e.target.closest('[data-action="fav"]');
+            if (favBtn) {
+              e.stopPropagation();
+              toggleFavorite(favBtn.dataset.id);
+              return;
+            }
+            openDetailModal(card.dataset.id);
+          });
+        });
+      }
+
+      function renderAll() {
+        renderStats();
+        renderCategoryChips();
+        renderPrivacyButton();
+        renderRecords();
+        updateStorageUsage();
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function toggleFavorite(id) {
+        const item = records.find(r => r.id === id);
+        if (!item) return;
+        item.favorite = !item.favorite;
+        saveRecords();
+        renderAll();
+      }
+
+      // Modal Helpers
+      function openModal(id) {
+        document.getElementById(id).classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function closeModal(id) {
+        if (id === 'modal-form') stopCamera();
+        document.getElementById(id).classList.add('hidden');
+        const anyOpen = ['modal-form', 'modal-detail', 'modal-confirm', 'modal-pin', 'modal-backup']
+          .some(mid => !document.getElementById(mid).classList.contains('hidden'));
+        if (!anyOpen) document.body.classList.remove('overflow-hidden');
+      }
+
+      // Camera & Image Compression
+      async function startCamera() {
+        const panel = document.getElementById('camera-panel');
+        const video = document.getElementById('camera-video');
+        const errEl = document.getElementById('camera-error');
+        errEl.classList.add('hidden');
+
+        stopCamera();
+
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          errEl.textContent = 'Kamera tidak tersedia pada browser ini. Silakan gunakan tombol "Unggah Foto" di atas.';
+          errEl.classList.remove('hidden');
+          return;
+        }
+
+        try {
+          cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 720 } },
+            audio: false
+          });
+          video.srcObject = cameraStream;
+          panel.classList.remove('hidden');
+        } catch (err) {
+          errEl.textContent = 'Izin kamera ditolak atau perangkat kamera tidak ditemukan. Anda tetap bisa mengunggah foto dari galeri.';
+          errEl.classList.remove('hidden');
+        }
+      }
+
+      function stopCamera() {
+        if (cameraStream) {
+          cameraStream.getTracks().forEach(t => t.stop());
+          cameraStream = null;
+        }
+        const video = document.getElementById('camera-video');
+        if (video) video.srcObject = null;
+        document.getElementById('camera-panel').classList.add('hidden');
+      }
+
+      function compressCanvasToDataUrl(sourceCanvas, maxWidth = 1000, quality = 0.78) {
+        const ratio = sourceCanvas.width > maxWidth ? maxWidth / sourceCanvas.width : 1;
+        const out = document.createElement('canvas');
+        out.width = Math.round(sourceCanvas.width * ratio);
+        out.height = Math.round(sourceCanvas.height * ratio);
+        const ctx = out.getContext('2d');
+        ctx.drawImage(sourceCanvas, 0, 0, out.width, out.height);
+        return out.toDataURL('image/jpeg', quality);
+      }
+
+      function capturePhotoFromVideo() {
+        const video = document.getElementById('camera-video');
+        if (!video || !video.videoWidth) {
+          showToast('Kamera belum siap. Tunggu sebentar lalu coba lagi.', 'info');
+          return;
+        }
+        const canvas = document.getElementById('capture-canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+        const dataUrl = compressCanvasToDataUrl(canvas, 1000, 0.78);
+        formPhotos.push(dataUrl);
+        renderFormPhotos();
+        showToast('Foto berhasil diambil!');
+      }
+
+      function handleImageFiles(fileList) {
+        const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+        if (!files.length) return;
+        files.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = (e) => {
+            const img = new Image();
+            img.onload = () => {
+              const canvas = document.getElementById('capture-canvas');
+              canvas.width = img.naturalWidth;
+              canvas.height = img.naturalHeight;
+              canvas.getContext('2d').drawImage(img, 0, 0);
+              const compressed = compressCanvasToDataUrl(canvas, 1000, 0.78);
+              formPhotos.push(compressed);
+              renderFormPhotos();
+            };
+            img.src = e.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderFormPhotos() {
+        const container = document.getElementById('form-photos-preview');
+        const hint = document.getElementById('drop-hint');
+        const label = document.getElementById('photo-count-label');
+        label.textContent = `${formPhotos.length} foto dipilih`;
+
+        if (formPhotos.length === 0) {
+          container.innerHTML = '';
+          hint.classList.remove('hidden');
+          return;
+        }
+        hint.classList.add('hidden');
+        container.innerHTML = formPhotos.map((src, idx) => `
+          <div class="relative group rounded-lg overflow-hidden aspect-square bg-slate-200 border border-slate-200">
+            <img src="${src}" alt="Preview ${idx + 1}" class="w-full h-full object-cover" />
+            <button type="button" data-remove-photo="${idx}" title="Hapus foto"
+              class="absolute top-1 right-1 w-6 h-6 rounded-full bg-rose-600 text-white flex items-center justify-center shadow opacity-90 hover:opacity-100 transition">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+            <span class="absolute bottom-1 left-1 bg-black/60 text-white text-[10px] px-1.5 rounded">#${idx + 1}</span>
+          </div>
+        `).join('');
+
+        container.querySelectorAll('[data-remove-photo]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.removePhoto);
+            formPhotos.splice(idx, 1);
+            renderFormPhotos();
+          });
+        });
+        if (window.lucide) window.lucide.createIcons();
+      }
+
+      function openAddForm() {
+        document.getElementById('form-title').textContent = 'Tambah Data Pribadi';
+        document.getElementById('record-form').reset();
+        document.getElementById('field-id').value = '';
+        document.getElementById('camera-error').classList.add('hidden');
+        formPhotos = [];
+        renderFormPhotos();
+        openModal('modal-form');
+      }
+
+      function openEditForm(record) {
+        document.getElementById('form-title').textContent = 'Edit Data Pribadi';
+        document.getElementById('field-id').value = record.id;
+        document.getElementById('field-title').value = record.title || '';
+        document.getElementById('field-category').value = record.category || 'Identitas';
+        document.getElementById('field-doc-number').value = record.docNumber || '';
+        document.getElementById('field-expiry').value = record.expiry || '';
+        document.getElementById('field-tags').value = (record.tags || []).join(', ');
+        document.getElementById('field-notes').value = record.notes || '';
+        document.getElementById('field-favorite').checked = !!record.favorite;
+        document.getElementById('camera-error').classList.add('hidden');
+        formPhotos = [...(record.photos || [])];
+        renderFormPhotos();
+        closeModal('modal-detail');
+        openModal('modal-form');
+      }
+
+      // Detail Modal
+      function openDetailModal(id) {
+        const r = records.find(x => x.id === id);
+        if (!r) return;
+        detailRecordId = id;
+        detailPhotoIndex = 0;
+
+        document.getElementById('detail-title').textContent = r.title;
+        document.getElementById('detail-category').textContent = r.category;
+        document.getElementById('detail-sample-badge').classList.toggle('hidden', !r.isSample);
+
+        const expBadge = document.getElementById('detail-expiry-badge');
+        const expInfo = getExpiryInfo(r.expiry);
+        if (expInfo && expInfo.soon) {
+          expBadge.textContent = expInfo.label;
+          expBadge.className = `text-[11px] font-semibold px-2 py-0.5 rounded-full ${expInfo.cls}`;
+          expBadge.classList.remove('hidden');
+        } else {
+          expBadge.classList.add('hidden');
+        }
+
+        document.getElementById('detail-doc-number').textContent = maskNumber(r.docNumber);
+        document.getElementById('btn-copy-number').classList.toggle('hidden', !r.docNumber);
+        document.getElementById('detail-expiry').textContent = r.expiry ? formatDateIndo(r.expiry) : 'Tidak ditentukan';
+        document.getElementById('detail-notes').textContent = r.notes || 'Tidak ada catatan tambahan.';
+        document.getElementById('detail-created').textContent = `Disimpan pada ${formatDateIndo(r.createdAt)}`;
+
+        const tagsWrap = document.getElementById('detail-tags-wrap');
+        const tagsEl = document.getElementById('detail-tags');
+        if (r.tags && r.tags.length > 0) {
+          tagsWrap.classList.remove('hidden');
+          tagsEl.innerHTML = r.tags.map(t => `<span class="text-xs px-2.5 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">#${escapeHtml(t)}</span>`).join('');
+        } else {
+          tagsWrap.classList.add('hidden');
+        }
+
+        renderDetailGallery(r);
+        openModal('modal-detail');
+      }
+
+      function renderDetailGallery(r) {
+        const wrap = document.getElementById('detail-gallery-wrap');
+        const photos = r.photos || [];
+        if (photos.length === 0) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        const mainImg = document.getElementById('detail-main-photo');
+        mainImg.src = photos[detailPhotoIndex];
+        mainImg.classList.toggle('privacy-blur', privacyMode);
+
+        const dl = document.getElementById('detail-download-photo');
+        dl.href = photos[detailPhotoIndex];
+        dl.download = `${(r.title || 'dokumen').replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${detailPhotoIndex + 1}.jpg`;
+
+        const showNav = photos.length > 1;
+        document.getElementById('detail-prev-photo').classList.toggle('hidden', !showNav);
+        document.getElementById('detail-next-photo').classList.toggle('hidden', !showNav);
+
+        const thumbs = document.getElementById('detail-thumbs');
+        if (showNav) {
+          thumbs.innerHTML = photos.map((p, i) => `
+            <button type="button" data-thumb-idx="${i}" class="w-16 h-12 rounded-lg overflow-hidden shrink-0 border-2 transition ${i === detailPhotoIndex ? 'border-emerald-600' : 'border-transparent opacity-70 hover:opacity-100'}">
+              <img src="${p}" alt="Foto ${i + 1}" class="w-full h-full object-cover ${privacyMode ? 'privacy-blur' : ''}" />
+            </button>
+          `).join('');
+          thumbs.querySelectorAll('[data-thumb-idx]').forEach(btn => {
+            btn.addEventListener('click', () => {
+              detailPhotoIndex = Number(btn.dataset.thumbIdx);
+              renderDetailGallery(r);
+            });
+          });
+        } else {
+          thumbs.innerHTML = '';
+        }
+      }
+
+      // Copy helper with fallback
+      function copyText(text) {
+        if (!text) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('Nomor dokumen disalin!'))
+            .catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Nomor dokumen disalin!');
+        } catch (e) {
+          showToast('Gagal menyalin teks.', 'error');
+        }
+        ta.remove();
+      }
+
+      // PIN Lock Screen Logic
+      function updatePinDots() {
+        const dots = document.querySelectorAll('#pin-dots span');
+        dots.forEach((dot, idx) => {
+          dot.className = idx < pinBuffer.length
+            ? 'w-3.5 h-3.5 rounded-full bg-emerald-600 transition-colors'
+            : 'w-3.5 h-3.5 rounded-full bg-slate-200 transition-colors';
+        });
+      }
+
+      function showLockScreen() {
+        if (!vaultPin) return;
+        pinBuffer = '';
+        updatePinDots();
+        document.getElementById('pin-error').textContent = '';
+        document.getElementById('lock-screen').classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function openPinSettings() {
+        const statusEl = document.getElementById('pin-status-text');
+        const btnLock = document.getElementById('btn-lock-now');
+        const btnRem = document.getElementById('btn-remove-pin');
+        document.getElementById('input-new-pin').value = '';
+        if (vaultPin) {
+          statusEl.textContent = 'PIN aktif. Brankas akan terkunci otomatis saat halaman dibuka kembali.';
+          btnLock.classList.remove('hidden');
+          btnRem.classList.remove('hidden');
+        } else {
+          statusEl.textContent = 'Belum ada PIN. Atur 4 digit angka untuk melindungi tampilan data pribadi Anda.';
+          btnLock.classList.add('hidden');
+          btnRem.classList.add('hidden');
+        }
+        openModal('modal-pin');
+      }
+
+      // Bind Events
+      function initEvents() {
+        // Close buttons on modals
+        document.querySelectorAll('[data-close]').forEach(btn => {
+          btn.addEventListener('click', () => closeModal(btn.dataset.close));
+        });
+
+        // Header buttons
+        document.getElementById('btn-add-record').addEventListener('click', openAddForm);
+        document.getElementById('btn-empty-add').addEventListener('click', openAddForm);
+        document.getElementById('btn-privacy').addEventListener('click', () => {
+          privacyMode = !privacyMode;
+          safeSet(PRIVACY_KEY, String(privacyMode));
+          renderAll();
+          showToast(privacyMode ? 'Mode privasi diaktifkan.' : 'Mode privasi dimatikan.', 'info');
+        });
+        document.getElementById('btn-pin-settings').addEventListener('click', openPinSettings);
+        document.getElementById('btn-backup').addEventListener('click', () => openModal('modal-backup'));
+
+        // Search & Filter
+        document.getElementById('search-input').addEventListener('input', (e) => {
+          searchQuery = e.target.value;
+          renderRecords();
+          if (window.lucide) window.lucide.createIcons();
+        });
+        document.getElementById('sort-select').addEventListener('change', (e) => {
+          sortMode = e.target.value;
+          renderRecords();
+          if (window.lucide) window.lucide.createIcons();
+        });
+        document.getElementById('btn-filter-fav').addEventListener('click', () => {
+          onlyFavorites = !onlyFavorites;
+          const btn = document.getElementById('btn-filter-fav');
+          btn.classList.toggle('bg-amber-100', onlyFavorites);
+          btn.classList.toggle('text-amber-700', onlyFavorites);
+          btn.classList.toggle('border-amber-300', onlyFavorites);
+          renderRecords();
+          if (window.lucide) window.lucide.createIcons();
+        });
+
+        // View toggles
+        document.getElementById('btn-view-grid').addEventListener('click', () => {
+          viewMode = 'grid';
+          document.getElementById('btn-view-grid').className = 'h-10 w-9 flex items-center justify-center bg-emerald-50 text-emerald-700 transition';
+          document.getElementById('btn-view-list').className = 'h-10 w-9 flex items-center justify-center bg-white text-slate-500 hover:bg-slate-50 transition';
+          renderRecords();
+          if (window.lucide) window.lucide.createIcons();
+        });
+        document.getElementById('btn-view-list').addEventListener('click', () => {
+          viewMode = 'list';
+          document.getElementById('btn-view-list').className = 'h-10 w-9 flex items-center justify-center bg-emerald-50 text-emerald-700 transition';
+          document.getElementById('btn-view-grid').className = 'h-10 w-9 flex items-center justify-center bg-white text-slate-500 hover:bg-slate-50 transition';
+          renderRecords();
+          if (window.lucide) window.lucide.createIcons();
+        });
+
+        // Camera & Uploads
+        document.getElementById('btn-open-camera').addEventListener('click', startCamera);
+        document.getElementById('btn-close-camera').addEventListener('click', stopCamera);
+        document.getElementById('btn-capture-photo').addEventListener('click', capturePhotoFromVideo);
+        document.getElementById('btn-switch-camera').addEventListener('click', () => {
+          currentFacingMode = currentFacingMode === 'environment' ? 'user' : 'environment';
+          startCamera();
+        });
+        document.getElementById('file-upload').addEventListener('change', (e) => {
+          handleImageFiles(e.target.files);
+          e.target.value = '';
+        });
+        document.getElementById('mobile-camera-upload').addEventListener('change', (e) => {
+          handleImageFiles(e.target.files);
+          e.target.value = '';
+        });
+
+        // Drag & Drop
+        const dropZone = document.getElementById('drop-zone');
+        dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-emerald-500', 'bg-emerald-50');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-emerald-500', 'bg-emerald-50');
+        });
+        dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-emerald-500', 'bg-emerald-50');
+          handleImageFiles(e.dataTransfer.files);
+        });
+
+        // Form Submit
+        document.getElementById('record-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('field-id').value;
+          const title = document.getElementById('field-title').value.trim();
+          if (!title) return;
+
+          const tags = document.getElementById('field-tags').value
+            .split(',')
+            .map(t => t.trim())
+            .filter(Boolean);
+
+          const payload = {
+            id: id || ('rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)),
+            title,
+            category: document.getElementById('field-category').value,
+            docNumber: document.getElementById('field-doc-number').value.trim(),
+            expiry: document.getElementById('field-expiry').value,
+            tags,
+            notes: document.getElementById('field-notes').value.trim(),
+            favorite: document.getElementById('field-favorite').checked,
+            isSample: false,
+            photos: [...formPhotos],
+            createdAt: id ? (records.find(r => r.id === id)?.createdAt || new Date().toISOString()) : new Date().toISOString()
+          };
+
+          if (id) {
+            const idx = records.findIndex(r => r.id === id);
+            if (idx !== -1) records[idx] = payload;
+            showToast('Data berhasil diperbarui.');
+          } else {
+            records.unshift(payload);
+            showToast('Data baru berhasil disimpan ke brankas.');
+          }
+
+          saveRecords();
+          closeModal('modal-form');
+          renderAll();
+        });
+
+        // Detail modal actions
+        document.getElementById('detail-prev-photo').addEventListener('click', () => {
+          const r = records.find(x => x.id === detailRecordId);
+          if (!r || !r.photos.length) return;
+          detailPhotoIndex = (detailPhotoIndex - 1 + r.photos.length) % r.photos.length;
+          renderDetailGallery(r);
+        });
+        document.getElementById('detail-next-photo').addEventListener('click', () => {
+          const r = records.find(x => x.id === detailRecordId);
+          if (!r || !r.photos.length) return;
+          detailPhotoIndex = (detailPhotoIndex + 1) % r.photos.length;
+          renderDetailGallery(r);
+        });
+        document.getElementById('btn-copy-number').addEventListener('click', () => {
+          const r = records.find(x => x.id === detailRecordId);
+          if (r && r.docNumber) copyText(r.docNumber);
+        });
+        document.getElementById('btn-detail-edit').addEventListener('click', () => {
+          const r = records.find(x => x.id === detailRecordId);
+          if (r) openEditForm(r);
+        });
+        document.getElementById('btn-detail-delete').addEventListener('click', () => {
+          const r = records.find(x => x.id === detailRecordId);
+          if (!r) return;
+          pendingDeleteId = r.id;
+          document.getElementById('confirm-text').textContent = `Hapus "${r.title}" beserta semua fotonya dari brankas lokal Anda?`;
+          openModal('modal-confirm');
+        });
+        document.getElementById('btn-confirm-yes').addEventListener('click', () => {
+          if (pendingDeleteId) {
+            records = records.filter(r => r.id !== pendingDeleteId);
+            saveRecords();
+            pendingDeleteId = null;
+            closeModal('modal-confirm');
+            closeModal('modal-detail');
+            renderAll();
+            showToast('Data berhasil dihapus.', 'info');
+          }
+        });
+
+        // PIN Keypad
+        document.querySelectorAll('#pin-keypad .pin-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const key = btn.dataset.key;
+            document.getElementById('pin-error').textContent = '';
+            if (key === 'clear') pinBuffer = '';
+            else if (key === 'back') pinBuffer = pinBuffer.slice(0, -1);
+            else if (pinBuffer.length < 4) pinBuffer += key;
+            updatePinDots();
+
+            if (pinBuffer.length === 4) {
+              if (pinBuffer === vaultPin) {
+                document.getElementById('lock-screen').classList.add('hidden');
+                document.body.classList.remove('overflow-hidden');
+                pinBuffer = '';
+              } else {
+                document.getElementById('pin-error').textContent = 'PIN salah. Silakan coba lagi.';
+                setTimeout(() => {
+                  pinBuffer = '';
+                  updatePinDots();
+                }, 400);
+              }
+            }
+          });
+        });
+
+        // PIN Settings Modal
+        document.getElementById('btn-save-pin').addEventListener('click', () => {
+          const val = document.getElementById('input-new-pin').value.trim();
+          if (!/^\d{4}$/.test(val)) {
+            showToast('PIN harus terdiri dari tepat 4 angka.', 'error');
+            return;
+          }
+          vaultPin = val;
+          safeSet(PIN_KEY, val);
+          closeModal('modal-pin');
+          showToast('PIN berhasil disimpan!');
+        });
+        document.getElementById('btn-lock-now').addEventListener('click', () => {
+          closeModal('modal-pin');
+          showLockScreen();
+        });
+        document.getElementById('btn-remove-pin').addEventListener('click', () => {
+          vaultPin = null;
+          safeRemove(PIN_KEY);
+          closeModal('modal-pin');
+          showToast('PIN dihapus.', 'info');
+        });
+
+        // Export / Import JSON
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          const stamp = new Date().toISOString().split('T')[0];
+          a.href = url;
+          a.download = `brankas-pribadi-backup-${stamp}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast('File cadangan berhasil diunduh!');
+        });
+
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const imported = JSON.parse(ev.target.result);
+              if (!Array.isArray(imported)) throw new Error('Format tidak valid');
+              const existingIds = new Set(records.map(r => r.id));
+              let added = 0;
+              imported.forEach(item => {
+                if (item && item.title) {
+                  if (existingIds.has(item.id)) {
+                    item.id = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+                  }
+                  records.unshift(item);
+                  added++;
+                }
+              });
+              saveRecords();
+              closeModal('modal-backup');
+              renderAll();
+              showToast(`${added} data berhasil dipulihkan!`);
+            } catch (err) {
+              showToast('File cadangan tidak valid.', 'error');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Close modal on Escape
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') {
+            ['modal-confirm', 'modal-pin', 'modal-backup', 'modal-detail', 'modal-form'].forEach(mid => {
+              if (!document.getElementById(mid).classList.contains('hidden')) closeModal(mid);
+            });
+          }
+        });
+      }
+
+      // Boot
+      loadState();
+      initEvents();
+      renderAll();
+      if (vaultPin) showLockScreen();
+    })();
+  </script>
+</body>
+</html>
